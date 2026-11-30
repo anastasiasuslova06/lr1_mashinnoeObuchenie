@@ -8,7 +8,8 @@ from keras import ops
 
 
 # Тензор хранит многомерные данные, как ndarray, и в библиотеке может участвовать в расчётах на GPU и вычислении градиентов.
-# Ключевые слова: тензор, NumPy, TensorFlow, PyTorch, float32
+# tf.constant и torch.tensor переводят NumPy (500, 6) в float32.
+# Тензорные библиотеки поддерживают GPU и автоматическое вычисление градиентов.
 def make_tf_tensor(data: np.ndarray) -> tf.Tensor:
     # Создаём тензор TensorFlow той же формы и переводим числа в float32.
     return tf.constant(data, dtype=tf.float32)
@@ -27,7 +28,9 @@ def make_random_tensors(n: int, m: int, k: int = 5, p: int = 4):
 
 
 # В соседних матрицах для умножения должны совпасть внутренние размеры. Форма B совпадает с формой результата.
-# Ключевые слова: AXW+B, матричное умножение, размерности
+# A(5, 500) @ X(500, 6) @ W(6, 4) + B(5, 4) → (5, 4).
+# Внутренние размеры каждой пары совпадают. В TF приводим A к float32.
+# В PyTorch ниже случайные A, W, B генерируются отдельно, формы те же.
 def tf_axw_plus_b(X_tf: tf.Tensor, A: tf.Tensor,
                   W: tf.Tensor, B: tf.Tensor) -> tf.Tensor:
     # Формы: (5×500) @ (500×6) дают (5×6), затем умножение на W даёт (5×4).
@@ -53,7 +56,8 @@ def make_T_P_Q(shape=(3, 10)) -> tuple:
     return T, P, Q
 
 
-# Ключевые слова: Keras, PyTorch, синус, экспонента, квадратный корень, модуль
+# sin, exp, sqrt, умножение и abs действуют поэлементно на матрицах (3, 10).
+# Для вещественного sqrt достаточно Q ≥ 0. Ноль допустим.
 def keras_operation(T: np.ndarray, P: np.ndarray, Q: np.ndarray):
     T_k = ops.convert_to_tensor(T)
     P_k = ops.convert_to_tensor(P)

@@ -5,7 +5,10 @@ import pandas as pd
 
 
 # Пропуски считаем через isna, типы смотрим через dtypes. Проверка преобразования отдельно выявляет некорректный текст.
-# Ключевые слова: качество данных, пропуски, NaN, isna, dtypes
+# isna().sum() считает пропуски, dtypes показывает типы. Маска ниже
+# отделяет непустые значения, которые не стали числами, от исходных NaN.
+# В CSV 10 пропусков x2 и 2 строки «ошибка» в x1. При dtype str проверка object
+# пропускает x1, поэтому эти две ошибки видны после to_numeric в предобработке.
 def check_data_quality(df: pd.DataFrame) -> dict:
     """Проверяет пустые ячейки, некорректные данные, типы."""
     report = {
@@ -24,7 +27,8 @@ def check_data_quality(df: pd.DataFrame) -> dict:
 
 
 # Копия выбранных столбцов позволяет менять рабочую таблицу независимо от исходной.
-# Ключевые слова: вариант 12, выбор столбцов, копия
+# Вариант 12 берёт x1–x5 и y. .copy() даёт отдельную таблицу 500×6
+# для очистки. Исходный CSV меняется только при явной записи в него.
 def extract_columns(df: pd.DataFrame, cols: list) -> pd.DataFrame:
     """Возвращает новый DataFrame с нужными столбцами."""
     missing = [c for c in cols if c not in df.columns]
@@ -34,7 +38,8 @@ def extract_columns(df: pd.DataFrame, cols: list) -> pd.DataFrame:
 
 
 # astype задаёт конкретный тип. В отличие от to_numeric с errors='coerce', неподходящее значение вызывает исключение.
-# Ключевые слова: float64, astype, to_numeric, errors=coerce
+# astype задаёт точный тип float64 и выдаст ошибку для текста «ошибка».
+# to_numeric(errors="coerce") превращает такой текст в NaN. Его вызываем раньше.
 def cast_types(df: pd.DataFrame, type_map: dict) -> pd.DataFrame:
     """type_map: {'col': 'float64', ...}"""
     df = df.copy()

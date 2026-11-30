@@ -4,7 +4,8 @@ import numpy as np
 
 
 # Для ряда длины n и окна ширины w получаем n−w+1 полных окон. При 500 значениях и ширине 5 их 496.
-# Ключевые слова: скользящее окно, ширина, число окон
+# Окно сдвигается на один отсчёт. При n=500 и width=5 получаем (496, 5).
+# mean(axis=1) ниже усредняет каждое окно, чтобы сгладить локальные колебания.
 def sliding_window(x: np.ndarray, width: int) -> np.ndarray:
     """Возвращает матрицу окон формы (n - width + 1, width)."""
     if width <= 0 or width > len(x):
@@ -15,7 +16,6 @@ def sliding_window(x: np.ndarray, width: int) -> np.ndarray:
     return x[idx]
 
 
-# Ключевые слова: скользящее среднее, сглаживание
 def moving_average(x: np.ndarray, width: int) -> np.ndarray:
     """Скользящее среднее с окном width."""
     w = sliding_window(x, width)

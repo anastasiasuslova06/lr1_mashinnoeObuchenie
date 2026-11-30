@@ -6,7 +6,9 @@ import pandas as pd
 from src.data_loader import check_data_quality
 
 
-# Ключевые слова: заполнение пропусков, среднее, удаление, ffill, bfill
+# drop удаляет строки, ffill/bfill переносят соседнее значение,
+# mean/zero/value заполняют пропуски. В main идут два прохода: cast → mean.
+# Этот порядок превращает две ошибки x1 в NaN, затем заполняет все 12 пропусков.
 def handle_missing(df: pd.DataFrame, col: str, action: str,
                    value=None) -> pd.DataFrame:
     """Обрабатывает пропуски в столбце col."""
@@ -39,7 +41,8 @@ def handle_missing(df: pd.DataFrame, col: str, action: str,
 
 
 # Меню позволяет проверить данные, выбрать способ обработки столбца и закончить работу. main.py обрабатывает пропуски автоматически.
-# Ключевые слова: интерактивное меню, input
+# В цикле меню можно вывести отчёт, обработать выбранный столбец или завершить работу.
+# main.py выполняет очистку автоматически, этот цикл запускается отдельным вызовом.
 def interactive_menu(df: pd.DataFrame) -> pd.DataFrame:
     """Интерактивное меню обработки пропусков."""
     while True:
@@ -69,13 +72,16 @@ def interactive_menu(df: pd.DataFrame) -> pd.DataFrame:
 
 
 # NumPy удобен для вычислений по столбцам, матричных операций и создания тензоров.
-# Ключевые слова: DataFrame, массив NumPy, float64
+# Получаем float64-массив (500, 6) без названий столбцов.
+# Дальше x1 берём через data[:, 0], y — через data[:, -1].
 def to_numpy(df: pd.DataFrame) -> np.ndarray:
     # Получаем числовую матрицу без названий столбцов.
     return df.to_numpy(dtype=np.float64)
 
 
-# Ключевые слова: разбиение, train, val, test, 70/15/15, последовательные срезы
+# Доли 70/15/15 дают последовательные срезы на 350, 75 и 75 строк.
+# Seed 42 в config нужен случайным операциям. Для случайного деления
+# можно сначала взять np.random.default_rng(42).permutation(n).
 def split_train_val_test(x: np.ndarray, ratios, percent: bool = False):
     """Разбивает массив на train/val/test.
 

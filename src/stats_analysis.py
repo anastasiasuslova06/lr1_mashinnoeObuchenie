@@ -11,7 +11,9 @@ from src.io_utils import save_figure
 
 
 # График ряда сохраняет порядок наблюдений, а гистограмма группирует значения по интервалам.
-# Ключевые слова: график исходных данных, порядок наблюдений
+# plot показывает порядок отсчётов, hist — распределение по интервалам.
+# У обычной гистограммы высота — число отсчётов. При density=True высота
+# равна числу отсчётов / (n·ширина интервала), суммарная площадь равна 1.
 def plot_series(data: np.ndarray, title: str = "Исходные данные") -> plt.Figure:
     fig, ax = plt.subplots(figsize=(12, 5))
     for i in range(data.shape[1]):
@@ -26,7 +28,6 @@ def plot_series(data: np.ndarray, title: str = "Исходные данные") 
 
 
 # При density=True нормируется площадь столбиков: их суммарная площадь равна единице.
-# Ключевые слова: гистограмма, интервалы, плотность, density=True
 def plot_histogram(x: np.ndarray, bins: int = 30,
                    name: str = "task15_hist") -> plt.Figure:
     fig, ax = plt.subplots(figsize=(10, 5))
@@ -46,7 +47,8 @@ def show_sorted(df: pd.DataFrame) -> None:
 
 
 # У сортированной выборки накопленная доля показывает, какая часть значений не превышает выбранный порог.
-# Ключевые слова: ECDF, эмпирическая функция распределения, накопленная доля
+# F(t) = доля наблюдений ≤ t. Сортируем значения и рисуем ступени i/n.
+# По графику можно узнать, какая доля x1 лежит ниже или на выбранном пороге.
 def plot_ecdf(x: np.ndarray, name: str = "task17_ecdf") -> plt.Figure:
     xs = np.sort(x)
     ys = np.arange(1, len(xs) + 1) / len(xs)
@@ -61,7 +63,9 @@ def plot_ecdf(x: np.ndarray, name: str = "task17_ecdf") -> plt.Figure:
 
 
 # Среднее учитывает все значения, медиана берётся из середины отсортированного ряда, мода встречается чаще всего, дисперсия измеряет разброс.
-# Ключевые слова: среднее, дисперсия, медиана, мода
+# Среднее — сумма/n, дисперсия — средний квадрат отклонения при ddof=0.
+# Медиана — середина отсортированного ряда, мода — самое частое значение.
+# У x1 среднее ≈ 0,02173 и стало модой после подстановки в две ячейки.
 def column_stats(x: np.ndarray) -> dict:
     return {
         "mean": float(np.mean(x)),
@@ -88,7 +92,9 @@ def pandas_stats(df: pd.DataFrame) -> None:
 
 
 # При неизвестном СКО интервал для среднего строим по распределению Стьюдента. Уровень доверия равен 1−alpha.
-# Ключевые слова: доверительный интервал среднего, Стьюдент, 95%
+# Для среднего берём t-квантиль и стандартную ошибку s/√n.
+# Для дисперсии ниже делим (n−1)·s² на квантили χ² в обратном порядке.
+# В обоих расчётах n−1 степеней свободы. Точный χ²-интервал требует нормальности.
 def ci_mean(x: np.ndarray, alpha: float = 0.05) -> tuple:
     n = len(x)
     m = np.mean(x)
@@ -98,7 +104,6 @@ def ci_mean(x: np.ndarray, alpha: float = 0.05) -> tuple:
     return stats.t.interval(1 - alpha, df=n - 1, loc=m, scale=se)
 
 
-# Ключевые слова: доверительный интервал дисперсии, хи-квадрат, ddof=1
 def ci_var(x: np.ndarray, alpha: float = 0.05) -> tuple:
     n = len(x)
     s2 = np.var(x, ddof=1)
@@ -109,7 +114,9 @@ def ci_var(x: np.ndarray, alpha: float = 0.05) -> tuple:
 
 
 # Ковариация зависит от единиц измерения. Корреляция Пирсона делит её на произведение СКО и лежит между −1 и 1.
-# Ключевые слова: ковариационная матрица, корреляционная матрица
+# rowvar=False означает «наблюдения в строках», обе матрицы имеют форму 6×6.
+# Пирсон делит ковариацию на произведение СКО. pearsonr ниже проверяет H0: r в совокупности = 0.
+# Для x1 и y r ≈ 0,1109, p ≈ 0,0131. Связь слабая и по этому тесту значимая.
 def covariance_correlation(data: np.ndarray) -> tuple:
     # rowvar=False означает, что переменные находятся в столбцах, а наблюдения — в строках.
     cov = np.cov(data, rowvar=False)
@@ -122,7 +129,6 @@ def pandas_cov_corr(data: np.ndarray) -> tuple:
     return df.cov(), df.corr()
 
 
-# Ключевые слова: корреляция Пирсона, значимость, p-value
 def correlation_significance(x: np.ndarray, y: np.ndarray,
                              alpha: float = 0.05) -> dict:
     # r показывает силу и знак линейной связи, p-value проверяет гипотезу о нулевой корреляции.
@@ -137,7 +143,8 @@ def correlation_significance(x: np.ndarray, y: np.ndarray,
 
 
 # Пик по модулю показывает сдвиг с наиболее выраженным сходством или противоположностью рядов.
-# Ключевые слова: взаимная корреляция, лаг, сдвиг
+# Центрируем ряды и сравниваем на лагах от −50 до +50.
+# Пик по модулю показывает сдвиг максимальной связи. Здесь пик при лаге 0.
 def cross_correlation(x: np.ndarray, y: np.ndarray,
                       max_lags: int = 50) -> tuple:
     lags = np.arange(-max_lags, max_lags + 1)
@@ -163,7 +170,9 @@ def plot_cross_correlation(x: np.ndarray, y: np.ndarray,
 
 
 # KS измеряет наибольший разрыв между эмпирической и теоретической функциями распределения.
-# Ключевые слова: Колмогоров–Смирнов, нормальное распределение, равномерное распределение
+# KS ищет максимальный разрыв между эмпирической и теоретической CDF.
+# Здесь параметры берём из выборки, поэтому обычные p KS иллюстративны.
+# Шапиро–Уилк ниже проверяет нормальность x1: p ≈ 2,12e−12 < 0,05.
 def test_distribution(x: np.ndarray, dist: str = "norm",
                       alpha: float = 0.05) -> dict:
     # Параметры распределений берём из этой же выборки, поэтому обычный p-value KS здесь служит иллюстрацией.
@@ -183,14 +192,15 @@ def test_distribution(x: np.ndarray, dist: str = "norm",
 
 
 # Шапиро–Уилк проверяет нормальность. Малое p-value даёт основания отвергнуть эту гипотезу.
-# Ключевые слова: Шапиро–Уилк, нормальность, p-value
 def shapiro_test(x: np.ndarray, alpha: float = 0.05) -> dict:
     stat, p = stats.shapiro(x)
     print(f"[Shapiro] stat={stat:.4f}, p={p:.4f}")
     return {"stat": stat, "p_value": p}
 
 
-# Ключевые слова: спектрограмма, время, частота, окна
+# Спектрограмма — мощность по частотам и временным окнам.
+# Периодограмма ниже — плотность мощности по всему ряду, FFT — модуль коэффициентов.
+# fs=1.0 означает один отсчёт на единицу времени. В CSV шаг составляет один час.
 def plot_spectrogram(x: np.ndarray, fs: float = 1.0,
                      name: str = "task28_spectrogram") -> plt.Figure:
     # Спектрограмма показывает, как мощность разных частот меняется от окна к окну.
@@ -204,7 +214,6 @@ def plot_spectrogram(x: np.ndarray, fs: float = 1.0,
     return fig
 
 
-# Ключевые слова: периодограмма, спектральная плотность мощности
 def plot_periodogram(x: np.ndarray, fs: float = 1.0,
                      name: str = "task29_periodogram") -> plt.Figure:
     # Периодограмма оценивает спектральную плотность мощности по всему ряду.
@@ -219,7 +228,6 @@ def plot_periodogram(x: np.ndarray, fs: float = 1.0,
     return fig
 
 
-# Ключевые слова: FFT, Фурье, амплитудный спектр, АЧХ
 def plot_fft_amplitude(x: np.ndarray,
                        name: str = "task30_fft") -> plt.Figure:
     n = len(x)
@@ -237,7 +245,9 @@ def plot_fft_amplitude(x: np.ndarray,
     return fig
 
 
-# Ключевые слова: кубическая интерполяция, узлы, interp1d
+# interp1d(cubic) и UnivariateSpline(k=3, s=0) проходят через узлы.
+# Положительное s разрешает сглаживание. Для проверки точности можно скрыть
+# внутренние точки и сравнить восстановленные значения с ними по MAE или RMSE.
 def cubic_interpolation(x: np.ndarray, factor: int = 10) -> tuple:
     x_idx = np.arange(len(x))
     # Оцениваем значения между исходными отсчётами с помощью кубического сплайна.
@@ -261,7 +271,6 @@ def plot_cubic_interpolation(x: np.ndarray, factor: int = 10,
 
 
 # Для оценки качества можно отложить часть внутренних точек и сравнить их с восстановленными значениями.
-# Ключевые слова: сплайн, сглаживание, проверка точности
 def spline_interpolation(x: np.ndarray, factor: int = 10,
                          k: int = 3, s: float = 0) -> tuple:
     x_idx = np.arange(len(x))

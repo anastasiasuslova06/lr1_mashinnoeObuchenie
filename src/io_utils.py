@@ -11,7 +11,10 @@ from src.config import timestamped_filename
 
 
 # Pandas читает листы Excel и текстовые таблицы, а scipy.io загружает именованные массивы MATLAB.
-# Ключевые слова: XLSX, CSV, TXT, MAT, Pandas, SciPy, заголовки, header=None
+# XLSX — листы Excel (Pandas/openpyxl), CSV и TXT — текст с разделителем.
+# MAT — именованные массивы MATLAB (scipy.io). Здесь MAT-чтение берёт первый массив.
+# Экспорт TXT ниже использует табуляцию. Для чтения своего экспорта нужен sep="\t",
+# иначе r"\s+" разделит пробел внутри timestamp.
 def read_table(path: str) -> pd.DataFrame:
     """Универсальное чтение табличных данных."""
     p = Path(path)
@@ -33,13 +36,14 @@ def read_table(path: str) -> pd.DataFrame:
         raise ValueError(f"Неподдерживаемый формат: {ext}")
 
     # Переименовываем столбцы с целочисленными именами. Для CSV без заголовка при чтении потребуется header=None.
+    # Для файлов без заголовка при чтении нужен header=None.
+    # Тогда первая строка сохранится как данные, а числовые метки станут col_0, col_1, …
     if all(isinstance(c, int) for c in df.columns):
         df.columns = [f"col_{i}" for i in range(df.shape[1])]
     return df
 
 
 # При записи Excel используем openpyxl, в TXT разделяем поля табуляцией, а в MAT сохраняем массив и имена столбцов.
-# Ключевые слова: экспорт таблицы, openpyxl, разделитель, savemat
 def write_table(df: pd.DataFrame, base_name: str) -> dict:
     """Сохраняет DataFrame во все форматы с timestamp в имени."""
     paths = {}
@@ -62,7 +66,8 @@ def write_table(df: pd.DataFrame, base_name: str) -> dict:
     return paths
 
 
-# Ключевые слова: PNG, savefig, dpi, поля, дата и время
+# Имя output/<имя>_<дата_время>.png строится в config.timestamped_filename.
+# dpi=150 задаёт разрешение, bbox_inches="tight" сокращает поля вокруг рисунка.
 def save_figure(fig, base_name: str) -> str:
     """Сохраняет matplotlib-фигуру в PNG."""
     path = timestamped_filename(base_name, "png")

@@ -107,7 +107,8 @@ def split_by_histogram(gray: np.ndarray, hist_info: dict) -> tuple:
     return part1, part2, part3
 
 
-# Ключевые слова: круглая рамка, центр, радиус, маска
+# Центр — (w/2, h/2), R = min(h, w)/2 − 2.
+# Квадрат расстояния > R² отмечает внешние пиксели. Обнуляем их во всех каналах.
 def add_circular_frame(img: np.ndarray) -> np.ndarray:
     h, w = img.shape[:2]
     cy, cx = h / 2.0, w / 2.0
@@ -133,7 +134,8 @@ def add_circular_frame(img: np.ndarray) -> np.ndarray:
     return framed
 
 
-# Ключевые слова: гауссов шум, sigma, пиксели
+# Прибавляем N(0, 25²) в единицах яркости, затем clip до [0, 255].
+# В gaussian_blur ниже sigma=2 задаётся в пикселях, RGB-каналы фильтруются отдельно.
 def add_noise(img: np.ndarray, sigma: float = 25.0) -> np.ndarray:
     # Генерируем случайную поправку для каждой яркости. После сложения ограничиваем значения диапазоном 0–255.
     noise = np.random.normal(0.0, sigma, img.shape)
@@ -152,7 +154,6 @@ def add_noise(img: np.ndarray, sigma: float = 25.0) -> np.ndarray:
 
 # Размытие усредняет соседние пиксели. Для RGB обрабатываем каждый канал отдельно.
 # У гауссова фильтра ближайшие пиксели имеют больший вес. Увеличение sigma усиливает размытие.
-# Ключевые слова: гауссово размытие, sigma, фильтр по каналам
 def gaussian_blur(img: np.ndarray, sigma: float = 2.0) -> np.ndarray:
     if img.ndim == 3:
         blurred = np.stack(
@@ -175,7 +176,8 @@ def gaussian_blur(img: np.ndarray, sigma: float = 2.0) -> np.ndarray:
 
 
 # В unsharp masking sigma задаёт масштаб выделяемых деталей, а amount — силу их усиления.
-# Ключевые слова: резкость, sharpening, unsharp masking, amount
+# Результат = исходное + amount·(исходное − размытое).
+# sigma=2 задаёт масштаб деталей, amount=1.5 — силу усиления.
 def sharpen_image(img: np.ndarray, sigma: float = 2.0,
                   amount: float = 1.5) -> np.ndarray:
     if img.ndim == 3:
@@ -202,7 +204,11 @@ def sharpen_image(img: np.ndarray, sigma: float = 2.0,
 
 
 # При 1024×1024 уже больше миллиона пикселей. Чем их больше, тем больше временные массивы и время повторного расчёта PCA.
-# Ключевые слова: PCA изображения, RGB, восстановление, MSE, 1024×1024, память
+# Строки PCA — пиксели, столбцы — RGB. Прямое преобразование сжимает
+# три канала до k координат, обратное восстанавливает RGB. MSE считаем до uint8.
+# Для этого изображения MSE около 324,0 при k=1, 116,6 при k=2 и почти 0 при k=3.
+# Размер 1024×1024 служит ориентиром по памяти и времени. Один массив RGB 1920×1080
+# в float32 занимает около 25 МБ. Копии и повторные fit увеличивают затраты.
 def apply_pca_to_image(img: np.ndarray, n_components: int = 3) -> dict:
     """PCA к изображению.
 
@@ -266,7 +272,9 @@ def apply_pca_to_image(img: np.ndarray, n_components: int = 3) -> dict:
     }
 
 # Поворот и гауссов фильтр выполняет SciPy, PCA — sklearn, каналы и маски обрабатываются через NumPy.
-# Ключевые слова: обработка изображения, RGB, поворот, гистограмма яркости
+# Для анализа яркости строим гистограмму серого изображения и делим его по порогам.
+# Каналы, поворот, круглая маска, шум, размытие, резкость и PCA используют исходное RGB.
+# Поворот и фильтры — scipy.ndimage, PCA — sklearn, остальное — NumPy и Matplotlib.
 def run_task50(image_path: str) -> dict:
     print("\n" + "=" * 60)
     print("ЗАДАНИЕ 50. Обработка изображения")
